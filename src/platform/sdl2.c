@@ -17,13 +17,13 @@
 #endif
 #ifdef NATIVE_LINUX
 #include <SDL2/SDL_image.h>
+#endif
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
 #include "voxel/voxel_renderer.h"
 #endif
 #include "mods/mod_manager.h"
-#ifdef PLATFORM_SDL2
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
 bool gVoxelModeEnabled = false;
-#endif
 #endif
 
 #include "global.h"
@@ -103,7 +103,15 @@ int main(int argc, char **argv)
     freopen( "CON", "w", stdout ) ;
 #endif
 
-#ifdef NATIVE_LINUX
+#ifdef PORTMASTER_ARM
+    freopen("log.txt", "w", stdout);
+    freopen("log.txt", "a", stderr);
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stderr, NULL, _IOLBF, 0);
+    printf("[PortMaster] Pokemon Emerald starting\n");
+#endif
+
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--voxel") == 0 || strcmp(argv[i], "--renderer=voxel") == 0)
             gVoxelModeEnabled = true;
@@ -158,7 +166,7 @@ int main(int argc, char **argv)
 #endif
 #if defined(NATIVE_LINUX) || defined(_WIN32)
     Uint32 windowFlags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
     if (gVoxelModeEnabled) {
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
@@ -177,7 +185,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
     SDL_GLContext glContext = NULL;
     if (gVoxelModeEnabled) {
         glContext = SDL_GL_CreateContext(sdlWindow);
@@ -191,7 +199,7 @@ int main(int argc, char **argv)
     }
 #endif
 
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
     if (!gVoxelModeEnabled)
     {
 #endif
@@ -205,7 +213,7 @@ int main(int argc, char **argv)
         DBGPRINTF("Renderer could not be created! SDL_Error: %s\n", SDL_GetError());
         return 1;
     }
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
     } // end if (!gVoxelModeEnabled)
 #endif
 
@@ -342,7 +350,7 @@ int main(int argc, char **argv)
 #ifndef __ANDROID__
     if (sdlTexture != NULL)
         VDraw(sdlTexture);
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
     else if (gVoxelModeEnabled)
         REG_VCOUNT = 161;
 #endif
@@ -375,7 +383,7 @@ int main(int argc, char **argv)
             {
                 if (SDL_AtomicGet(&isFrameAvailable))
                 {
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
                     if (gVoxelModeEnabled) {
                         VoxelRenderer_RenderFrame();
                     } else
@@ -1068,7 +1076,7 @@ void ProcessEvents(void)
             }
             break;
         case SDL_MOUSEMOTION:
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
             if (gVoxelModeEnabled) {
                 extern bool gVoxelFirstPersonMode;
                 if (gVoxelFirstPersonMode) {
@@ -1094,7 +1102,7 @@ void ProcessEvents(void)
             HANDLE_KEYDOWN(DPAD_DOWN)
             HANDLE_KEYDOWN(DPAD_LEFT)
             HANDLE_KEYDOWN(DPAD_RIGHT)
-#ifdef NATIVE_LINUX
+#if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
             case SDLK_F7:
                 if (gVoxelModeEnabled) {
                     extern bool gVoxelFirstPersonMode;
