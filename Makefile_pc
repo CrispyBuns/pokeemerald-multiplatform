@@ -1,6 +1,9 @@
 NATIVE_LINUX ?= 0
+PORTMASTER_ARM ?= 0
 
-ifeq ($(NATIVE_LINUX),1)
+ifeq ($(PORTMASTER_ARM),1)
+PREFIX := arm-linux-gnueabihf-
+else ifeq ($(NATIVE_LINUX),1)
 PREFIX :=
 else
 PREFIX := i686-w64-mingw32-
@@ -62,16 +65,30 @@ DATA_ASM_BUILDDIR = $(OBJ_DIR)/$(DATA_ASM_SUBDIR)
 SONG_BUILDDIR = $(OBJ_DIR)/$(SONG_SUBDIR)
 MID_BUILDDIR = $(OBJ_DIR)/$(MID_SUBDIR)
 
-ASFLAGS := --32 --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
+ASFLAGS := --defsym MODERN=$(MODERN) --defsym PORTABLE=1 --defsym UBFIX=1
+ifeq ($(PORTMASTER_ARM),1)
+ASFLAGS += -mcpu=cortex-a53
+else
+ASFLAGS += --32
+endif
 
 GCC_VER := $(shell $(CC) -dumpversion)
 
 CC1 	:= $(shell $(PREFIX)gcc --print-prog-name=cc1) -quiet
-override CFLAGS += -Wno-trigraphs -Wimplicit -Wparentheses -Wunused -m32 -std=gnu99 -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
+override CFLAGS += -Wno-trigraphs -Wimplicit -Wparentheses -Wunused -std=gnu99 -fno-dce -fno-builtin -Wno-unused-function -DPORTABLE -DNONMATCHING -D UBFIX -DMODERN=$(MODERN)
+ifeq ($(PORTMASTER_ARM),1)
+override CFLAGS += -mcpu=cortex-a53 -mfpu=neon-vfpv4 -mfloat-abi=hard
+else
+override CFLAGS += -m32
+endif
 ifeq ($(NATIVE_LINUX),1)
 override CFLAGS += -fno-pie
 ROM := pokeemerald
+ifeq ($(PORTMASTER_ARM),1)
+OBJ_DIR := build/portmaster-armv7
+else
 OBJ_DIR := build/linux
+endif
 else
 override CFLAGS += -fleading-underscore
 ROM := pokeemerald.exe
@@ -80,7 +97,12 @@ endif
 
 CPPFLAGS := -std=gnu99 -iquote include -iquote $(GFLIB_SUBDIR) -Wno-trigraphs -D NONMATCHING -D PORTABLE -D $(TARGET_PLATFORM) -D $(TILE_RENDERER) -D MODERN=$(MODERN) -D UBFIX
 ifeq ($(NATIVE_LINUX),1)
-CPPFLAGS += -m32 -D NATIVE_LINUX $(shell pkg-config --cflags sdl2 SDL2_image)
+CPPFLAGS += -D NATIVE_LINUX $(shell pkg-config --cflags sdl2 SDL2_image)
+ifneq ($(PORTMASTER_ARM),1)
+CPPFLAGS += -m32
+else
+CPPFLAGS += -D PORTMASTER_ARM
+endif
 else
 CPPFLAGS += -I$(SDL_DIR)/include -L$(SDL_DIR)/lib
 endif
@@ -90,7 +112,10 @@ LDFLAGS = -Map ../../$(MAP)
 PLATFORM_INCLUDES := 
 
 ifeq ($(NATIVE_LINUX),1)
-PLATFORM_INCLUDES += $(shell pkg-config --libs sdl2 SDL2_image) -lm -lGL -lGLU
+PLATFORM_INCLUDES += $(shell pkg-config --libs sdl2 SDL2_image) -lm
+ifneq ($(PORTMASTER_ARM),1)
+PLATFORM_INCLUDES += -lGL -lGLU
+endif
 else
 # Windows only
 ifneq ($(NO_STD_LIB),1)
@@ -138,10 +163,15 @@ MAKEFLAGS += --no-print-directory
 # Secondary expansion is required for dependency variables in object rules.
 .SECONDEXPANSION:
 
-.PHONY: all rom linux clean compare tidy mostlyclean libagbsyscall modern tidymodern tidynonmodern
+.PHONY: all rom linux portmaster-armv7 clean compare tidy mostlyclean libagbsyscall modern tidymodern tidynonmodern
 
 linux:
 	$(MAKE) -f Makefile_pc NATIVE_LINUX=1 rom
+
+# 32-bit ARM hard-float build for PortMaster (ARMv7 userspace).
+# Requires arm-linux-gnueabihf-gcc and matching SDL2/SDL2_image pkg-config files.
+portmaster-armv7:
+	$(MAKE) -f Makefile_pc NATIVE_LINUX=1 PORTMASTER_ARM=1 rom
 
 infoshell = $(foreach line, $(shell $1 | sed "s/ /__SPACE__/g"), $(info $(subst __SPACE__, ,$(line))))
 
