@@ -203,7 +203,10 @@ int main(int argc, char **argv)
     if (!gVoxelModeEnabled)
     {
 #endif
-#ifdef __ANDROID__
+#if defined(PORTMASTER_ARM)
+    // PortMaster: force CPU software rendering; do not require OpenGL/GPU APIs.
+    sdlRenderer = SDL_CreateRenderer(sdlWindow, -1, SDL_RENDERER_SOFTWARE);
+#elif defined(__ANDROID__)
     sdlRenderer = SDL_CreateRenderer(sdlWindow, -1, SDL_RENDERER_ACCELERATED);
 #else
     sdlRenderer = SDL_CreateRenderer(sdlWindow, -1, SDL_RENDERER_PRESENTVSYNC);
