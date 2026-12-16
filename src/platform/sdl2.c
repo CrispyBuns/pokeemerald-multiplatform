@@ -477,7 +477,7 @@ int main(int argc, char **argv)
         }
 
 #ifndef __ANDROID__
-        #ifdef NATIVE_LINUX
+        #if defined(NATIVE_LINUX) && !defined(PORTMASTER_ARM)
         if (!gVoxelModeEnabled)
         #endif
         if (sdlRenderer) SDL_RenderPresent(sdlRenderer);
@@ -495,9 +495,11 @@ int main(int argc, char **argv)
 
 #ifdef NATIVE_LINUX
     IMG_Quit();
+#if !defined(PORTMASTER_ARM)
     if (gVoxelModeEnabled) {
         VoxelRenderer_Shutdown();
     }
+#endif
 #endif
     SDL_DestroyWindow(sdlWindow);
     ModManager_Shutdown();
